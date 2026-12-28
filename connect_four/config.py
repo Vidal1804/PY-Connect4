@@ -10,6 +10,14 @@ class GameConfig:
     rows: int = 6
     cols: int = 7
     connect_n: int = 4
+    p1_color: str = "#E34141"
+    p2_color: str = "#FFCC22"
+
+    def player_color(self, player):
+        return self.p1_color if player == PLAYER_1 else self.p2_color
+
+    def player_name(self, player):
+        return f"Player {player}"
 
     def validate(self):
         if not 4 <= self.rows <= 12 or not 4 <= self.cols <= 14:
