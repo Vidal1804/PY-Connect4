@@ -12,11 +12,15 @@ class GameConfig:
     connect_n: int = 4
     p1_color: str = "#E34141"
     p2_color: str = "#FFCC22"
+    mode: str = "PvAI"
+    ai_difficulty: str = "Easy"
 
     def player_color(self, player):
         return self.p1_color if player == PLAYER_1 else self.p2_color
 
     def player_name(self, player):
+        if self.mode == "PvAI" and player == PLAYER_2:
+            return f"Computer ({self.ai_difficulty})"
         return f"Player {player}"
 
     def validate(self):

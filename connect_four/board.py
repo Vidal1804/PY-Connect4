@@ -20,6 +20,9 @@ class BoardModel:
             and self.grid[0][col] == EMPTY
         )
 
+    def get_valid_moves(self):
+        return [col for col in range(self.cols) if self.is_valid_move(col)]
+
     def get_next_open_row(self, col):
         if self.is_valid_move(col):
             for row in range(self.rows - 1, -1, -1):

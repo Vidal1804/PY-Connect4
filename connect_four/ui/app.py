@@ -1,7 +1,8 @@
 from tkinter import ttk
 
+from ..ai import AIEngine
 from ..board import BoardModel
-from ..config import GameConfig
+from ..config import PLAYER_2, GameConfig
 from .board_view import BoardCanvas
 from .dialogs import ConfigDialog
 
@@ -13,6 +14,7 @@ class ConnectFourGUI:
         self.root.minsize(420, 360)
         self.config = GameConfig()
         self.anim_piece = None
+        self.pending_ai = None
         self.hover_col = None
         controls = ttk.Frame(root, padding=8)
         controls.pack(fill="x")
@@ -37,12 +39,15 @@ class ConnectFourGUI:
     def new_game(self):
         if self.anim_piece is not None:
             return
+        if self.pending_ai is not None:
+            self.root.after_cancel(self.pending_ai)
+            self.pending_ai = None
         self.board = BoardModel(self.config)
         self.hover_col = None
         self.refresh()
 
     def settings(self):
-        if self.anim_piece is not None:
+        if self.anim_piece is not None or self.is_ai_turn():
             return
         dialog = ConfigDialog(self.root, self.config)
         self.root.wait_window(dialog)
@@ -51,7 +56,22 @@ class ConnectFourGUI:
             self.new_game()
 
     def draw(self):
-        self.canvas.draw(self.board, self.hover_col, self.anim_piece)
+        preview = None if self.is_ai_turn() else self.hover_col
+        self.canvas.draw(self.board, preview, self.anim_piece)
+
+    def is_ai_turn(self):
+        return (
+            self.config.mode == "PvAI"
+            and self.board.winner is None
+            and self.board.current_player == PLAYER_2
+        )
+
+    def computer_move(self):
+        self.pending_ai = None
+        if self.is_ai_turn():
+            col = AIEngine.choose_move(self.board, self.config.ai_difficulty)
+            if col is not None:
+                self.drop(col)
 
     def refresh(self):
         if self.board.winner == 0:
@@ -73,6 +93,8 @@ class ConnectFourGUI:
             self.draw()
 
     def click(self, event):
+        if self.is_ai_turn():
+            return
         col = self.canvas.column_at(event.x)
         if col is not None and self.anim_piece is None:
             self.drop(col)
@@ -88,6 +110,8 @@ class ConnectFourGUI:
                 self.anim_piece = None
                 self.board.drop_piece(col)
                 self.refresh()
+                if self.is_ai_turn():
+                    self.pending_ai = self.root.after(300, self.computer_move)
             else:
                 self.anim_piece = (col, row, player)
                 self.draw()
